@@ -1,0 +1,57 @@
+import { supabase } from './supabase';
+
+/**
+ * Calls the battle-setup edge function to get AI-generated matchups.
+ * Claude picks the 20 best song pairings given two artists' catalogs.
+ */
+export async function getAIMatchups(artist1, artist2, songs1, songs2) {
+  const { data, error } = await supabase.functions.invoke('battle-setup', {
+    body: {
+      artist1,
+      artist2,
+      songs1,
+      songs2,
+    },
+  });
+
+  if (error) throw new Error(`battle-setup failed: ${error.message}`);
+  return data.matchups;
+}
+
+/**
+ * Calls the claude-pick edge function for "You vs AI" mode.
+ * Claude picks the next song for the AI-controlled artist,
+ * responding strategically to the user's pick.
+ */
+export async function getAIPick({
+  aiArtist,
+  aiSongs,
+  userPick,
+  history,
+  roundNumber,
+}) {
+  const { data, error } = await supabase.functions.invoke('claude-pick', {
+    body: {
+      aiArtist,
+      aiSongs,
+      userPick,
+      history,
+      roundNumber,
+    },
+  });
+
+  if (error) throw new Error(`claude-pick failed: ${error.message}`);
+  return data;
+}
+
+/**
+ * Generates a QR session for audience voting.
+ */
+export async function generateQRSession(battleId) {
+  const { data, error } = await supabase.functions.invoke('generate-qr', {
+    body: { battleId },
+  });
+
+  if (error) throw new Error(`generate-qr failed: ${error.message}`);
+  return data;
+}

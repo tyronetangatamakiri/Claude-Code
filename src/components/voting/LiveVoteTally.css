@@ -1,0 +1,65 @@
+.live-tally {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.tally-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+}
+
+.tally-label {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.tally-label.left {
+  color: var(--accent-left, var(--accent));
+}
+
+.tally-label.right {
+  color: var(--accent-right, var(--accent));
+}
+
+.tally-total {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.tally-bar {
+  display: flex;
+  height: 32px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--border);
+}
+
+.tally-fill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: white;
+  transition: width 0.4s ease;
+  min-width: 2rem;
+}
+
+.tally-fill.left {
+  background: var(--accent-left, #6366f1);
+}
+
+.tally-fill.right {
+  background: var(--accent-right, #ec4899);
+}
+
+.tally-counts {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
