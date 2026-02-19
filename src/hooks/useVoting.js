@@ -1,5 +1,5 @@
 import { useEffect, useCallback, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { supabase, supabaseConfigured } from '../lib/supabase';
 
 export function useVoting(battleId, roundNumber) {
   const [votes, setVotes] = useState({ votes1: 0, votes2: 0 });
@@ -7,7 +7,7 @@ export function useVoting(battleId, roundNumber) {
 
   // Subscribe to realtime vote updates
   useEffect(() => {
-    if (!battleId || !roundNumber) return;
+    if (!battleId || !roundNumber || !supabaseConfigured) return;
 
     // Fetch current vote counts
     async function fetchVotes() {
@@ -53,6 +53,10 @@ export function useVoting(battleId, roundNumber) {
 
   // Check if this device already voted this round
   useEffect(() => {
+    if (!supabaseConfigured) {
+      setHasVoted(false);
+      return;
+    }
     const voterId = localStorage.getItem('versus_voter_id');
     if (!voterId || !battleId || !roundNumber) {
       setHasVoted(false);
@@ -75,6 +79,8 @@ export function useVoting(battleId, roundNumber) {
 
   const castVote = useCallback(
     async (choice) => {
+      if (!supabaseConfigured) return;
+
       let voterId = localStorage.getItem('versus_voter_id');
       if (!voterId) {
         voterId = crypto.randomUUID();

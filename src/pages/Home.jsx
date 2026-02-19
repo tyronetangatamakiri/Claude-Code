@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import ArtistSearch from '../components/search/ArtistSearch';
 import { useBattle } from '../hooks/useBattle';
 import { useSpotify } from '../hooks/useSpotify';
+import { supabaseConfigured } from '../lib/supabase';
 import './Home.css';
 
 const MODES = [
@@ -10,6 +11,7 @@ const MODES = [
     id: 'ai',
     name: 'AI Mode',
     desc: 'Claude picks the matchups based on thematic and sonic fit',
+    requiresSupabase: true,
   },
   {
     id: 'custom',
@@ -20,6 +22,7 @@ const MODES = [
     id: 'youvsai',
     name: 'You vs AI',
     desc: 'You pick for one artist, Claude controls the other',
+    requiresSupabase: true,
   },
 ];
 
@@ -79,12 +82,20 @@ export default function Home() {
     }
   }
 
+  const isDemo = spotify.isDemo;
+
   return (
     <div className="home-page">
       <header className="home-header">
         <h1 className="home-title">VERSUS</h1>
         <p className="home-subtitle">Artist Battle</p>
       </header>
+
+      {isDemo && (
+        <div className="demo-banner">
+          Demo Mode — using sample artists. Add API keys to <code>.env</code> for full experience.
+        </div>
+      )}
 
       <section className="home-section">
         <h2>Choose your fighters</h2>
@@ -106,32 +117,42 @@ export default function Home() {
       <section className="home-section">
         <h2>Battle Mode</h2>
         <div className="mode-grid">
-          {MODES.map((m) => (
-            <button
-              key={m.id}
-              className={`mode-card ${mode === m.id ? 'active' : ''}`}
-              onClick={() => setMode(m.id)}
-            >
-              <span className="mode-name">{m.name}</span>
-              <span className="mode-desc">{m.desc}</span>
-            </button>
-          ))}
+          {MODES.map((m) => {
+            const disabled = m.requiresSupabase && !supabaseConfigured;
+            return (
+              <button
+                key={m.id}
+                className={`mode-card ${mode === m.id ? 'active' : ''} ${disabled ? 'disabled' : ''}`}
+                onClick={() => !disabled && setMode(m.id)}
+                disabled={disabled}
+                title={disabled ? 'Requires Supabase + Claude API keys' : ''}
+              >
+                <span className="mode-name">{m.name}</span>
+                <span className="mode-desc">{m.desc}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 
       <section className="home-section">
         <h2>Voting</h2>
         <div className="mode-grid voting">
-          {VOTING_MODES.map((m) => (
-            <button
-              key={m.id}
-              className={`mode-card ${votingMode === m.id ? 'active' : ''}`}
-              onClick={() => setVotingMode(m.id)}
-            >
-              <span className="mode-name">{m.name}</span>
-              <span className="mode-desc">{m.desc}</span>
-            </button>
-          ))}
+          {VOTING_MODES.map((m) => {
+            const disabled = m.id === 'audience' && !supabaseConfigured;
+            return (
+              <button
+                key={m.id}
+                className={`mode-card ${votingMode === m.id ? 'active' : ''} ${disabled ? 'disabled' : ''}`}
+                onClick={() => !disabled && setVotingMode(m.id)}
+                disabled={disabled}
+                title={disabled ? 'Requires Supabase keys' : ''}
+              >
+                <span className="mode-name">{m.name}</span>
+                <span className="mode-desc">{m.desc}</span>
+              </button>
+            );
+          })}
         </div>
       </section>
 

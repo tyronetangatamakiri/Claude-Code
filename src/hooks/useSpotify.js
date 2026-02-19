@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef } from 'react';
-import { searchArtists, getArtistTopTracks, getFullCatalog } from '../lib/spotify';
+import { searchArtists, getArtistTopTracks, getFullCatalog, spotifyConfigured } from '../lib/spotify';
+import { demoSearchArtists, demoGetFullCatalog } from '../lib/demo';
 
 export function useSpotify() {
   const [searchResults, setSearchResults] = useState([]);
@@ -14,6 +15,12 @@ export function useSpotify() {
 
     if (!query.trim()) {
       setSearchResults([]);
+      return;
+    }
+
+    if (!spotifyConfigured) {
+      // Demo mode — instant local search
+      setSearchResults(demoSearchArtists(query));
       return;
     }
 
@@ -47,6 +54,9 @@ export function useSpotify() {
   }, []);
 
   const fetchFullCatalog = useCallback(async (artistId) => {
+    if (!spotifyConfigured) {
+      return demoGetFullCatalog(artistId);
+    }
     setLoading(true);
     setError(null);
     try {
@@ -73,5 +83,6 @@ export function useSpotify() {
     fetchTopTracks,
     fetchFullCatalog,
     clearSearch,
+    isDemo: !spotifyConfigured,
   };
 }

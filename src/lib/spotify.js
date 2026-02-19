@@ -1,6 +1,8 @@
 const CLIENT_ID = import.meta.env.VITE_SPOTIFY_CLIENT_ID;
 const CLIENT_SECRET = import.meta.env.VITE_SPOTIFY_CLIENT_SECRET;
 
+export const spotifyConfigured = !!(CLIENT_ID && CLIENT_SECRET);
+
 let accessToken = null;
 let tokenExpiry = 0;
 

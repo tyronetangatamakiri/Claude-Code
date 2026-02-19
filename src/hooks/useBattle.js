@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useBattleContext, TOTAL_ROUNDS } from '../context/BattleContext';
-import { supabase } from '../lib/supabase';
+import { supabase, supabaseConfigured } from '../lib/supabase';
 import { getAIMatchups, getAIPick, generateQRSession } from '../lib/claude';
 
 export function useBattle() {
@@ -31,20 +31,26 @@ export function useBattle() {
   const initBattle = useCallback(async () => {
     dispatch({ type: 'SET_STATUS', payload: 'setup' });
 
-    // Create battle record in Supabase
-    const { data: battle, error } = await supabase
-      .from('battles')
-      .insert({
-        mode: state.mode,
-        artist1_id: state.artist1.id,
-        artist2_id: state.artist2.id,
-        status: 'active',
-      })
-      .select()
-      .single();
+    let battleId = crypto.randomUUID();
 
-    if (error) throw error;
-    dispatch({ type: 'SET_BATTLE_ID', payload: battle.id });
+    // Create battle record in Supabase (if configured)
+    if (supabaseConfigured) {
+      const { data: battle, error } = await supabase
+        .from('battles')
+        .insert({
+          mode: state.mode,
+          artist1_id: state.artist1.id,
+          artist2_id: state.artist2.id,
+          status: 'active',
+        })
+        .select()
+        .single();
+
+      if (error) throw error;
+      battleId = battle.id;
+    }
+
+    dispatch({ type: 'SET_BATTLE_ID', payload: battleId });
 
     // For AI mode, get matchups from Claude
     if (state.mode === 'ai') {
@@ -59,7 +65,7 @@ export function useBattle() {
 
     // For audience mode, generate QR session
     if (state.votingMode === 'audience') {
-      const session = await generateQRSession(battle.id);
+      const session = await generateQRSession(battleId);
       dispatch({
         type: 'SET_SESSION',
         payload: { token: session.token, qrUrl: session.qrUrl },
@@ -67,7 +73,7 @@ export function useBattle() {
     }
 
     dispatch({ type: 'START_BATTLE' });
-    return battle.id;
+    return battleId;
   }, [state.mode, state.votingMode, state.artist1, state.artist2, state.songs1, state.songs2, dispatch]);
 
   const setRoundSongs = useCallback(
