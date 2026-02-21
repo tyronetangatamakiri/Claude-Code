@@ -1,53 +1,86 @@
-import { Component } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import { BattleProvider } from './context/BattleContext';
-import Home from './pages/Home';
-import Battle from './pages/Battle';
-import Results from './pages/Results';
-import AudienceVote from './pages/AudienceVote';
+import { useState, useEffect } from 'react';
+import useWeather from './hooks/useWeather';
+import CurrentWeather from './components/CurrentWeather';
+import HourlyForecast from './components/HourlyForecast';
+import DailyForecast from './components/DailyForecast';
 import './App.css';
 
-class ErrorBoundary extends Component {
-  constructor(props) {
-    super(props);
-    this.state = { error: null };
-  }
-
-  static getDerivedStateFromError(error) {
-    return { error };
-  }
-
-  render() {
-    if (this.state.error) {
-      return (
-        <div style={{ padding: '2rem', color: '#ef4444', fontFamily: 'monospace' }}>
-          <h1>Something went wrong</h1>
-          <pre style={{ whiteSpace: 'pre-wrap' }}>{this.state.error.message}</pre>
-          <pre style={{ whiteSpace: 'pre-wrap', fontSize: '0.8rem', opacity: 0.7 }}>
-            {this.state.error.stack}
-          </pre>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
-
 export default function App() {
+  const { data, loading, error, lastUpdated, refetch } = useWeather();
+  const [clock, setClock] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => setClock(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const formattedTime = clock.toLocaleTimeString('en-NZ', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Pacific/Auckland',
+  });
+
+  const formattedDate = clock.toLocaleDateString('en-NZ', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'Pacific/Auckland',
+  });
+
   return (
-    <ErrorBoundary>
-      <BattleProvider>
-        <BrowserRouter>
-          <div className="app">
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/battle" element={<Battle />} />
-              <Route path="/results" element={<Results />} />
-              <Route path="/vote/:sessionToken" element={<AudienceVote />} />
-            </Routes>
-          </div>
-        </BrowserRouter>
-      </BattleProvider>
-    </ErrorBoundary>
+    <div className="app">
+      <header className="header">
+        <div className="header-left">
+          <h1 className="city-name">Auckland</h1>
+          <span className="city-region">New Zealand</span>
+        </div>
+        <div className="header-right">
+          <span className="header-time">{formattedTime}</span>
+          <span className="header-date">{formattedDate}</span>
+        </div>
+      </header>
+
+      {loading && !data && (
+        <div className="loading">
+          <div className="spinner" />
+          <p>Loading weather data...</p>
+        </div>
+      )}
+
+      {error && (
+        <div className="error">
+          <p>Failed to load weather data: {error}</p>
+          <button className="retry-btn" onClick={refetch}>Retry</button>
+        </div>
+      )}
+
+      {data && (
+        <main className="main">
+          <CurrentWeather
+            current={data.current}
+            units={data.current_units}
+          />
+          <HourlyForecast hourly={data.hourly} />
+          <DailyForecast daily={data.daily} />
+        </main>
+      )}
+
+      {lastUpdated && (
+        <footer className="footer">
+          <span>
+            Last updated: {lastUpdated.toLocaleTimeString('en-NZ', {
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+              timeZone: 'Pacific/Auckland',
+            })}
+          </span>
+          <button className="refresh-btn" onClick={refetch} disabled={loading}>
+            {loading ? 'Refreshing...' : 'Refresh'}
+          </button>
+        </footer>
+      )}
+    </div>
   );
 }
